@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+
+    <div class="bg-white rounded-2xl shadow-md p-10 w-full max-w-sm">
+
+        <h1 class="text-2xl font-bold text-center text-gray-800 mb-7">Login</h1>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <!-- แสดง error ถ้า login ผิด -->
+            {% if form.errors %}
+            <div class="bg-red-50 border border-red-300 text-red-600 text-sm rounded-lg px-4 py-3 mb-5">
+                Username หรือ Password ไม่ถูกต้อง
+            </div>
+            {% endif %}
+
+            <div class="mb-5">
+                <label class="block text-sm font-medium text-gray-600 mb-1">Username</label>
+                <input type="text" name="username" required
+                       placeholder="Enter username"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm
+                              focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-400 transition">
+            </div>
+
+            <div class="mb-7">
+                <label class="block text-sm font-medium text-gray-600 mb-1">Password</label>
+                <input type="password" name="password" required
+                       placeholder="Password"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm
+                              focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-400 transition">
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2.5 rounded-lg transition cursor-pointer">
+                Login
+            </button>
+        </form>
+
+        <p class="text-center text-sm text-gray-500 mt-6">
+            ยังไม่มีบัญชี?
+            <a href="{% url 'register' %}" class="text-blue-500 hover:underline font-medium">สมัครสมาชิก</a>
+        </p>
+
+    </div>
+
+</body>
+</html>

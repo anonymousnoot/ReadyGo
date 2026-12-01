@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}รายงานลืมของย้อนหลัง — ReadyGo{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+
+    <a href="{% url 'home' %}"
+        class="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-emerald-600 no-underline transition mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        กลับหน้าหลัก
+    </a>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <!-- Header -->
+        <div class="px-6 pt-6 pb-5 border-b border-gray-100">
+            <div class="flex items-center gap-3">
+                <span class="w-11 h-11 flex items-center justify-center rounded-xl bg-amber-50 text-amber-500 flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                </span>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-800 leading-tight">รายงานลืมของย้อนหลัง</h1>
+                    <p class="text-gray-400 text-sm">นึกขึ้นได้ว่าลืมอะไร? บันทึกไว้เพื่อเตือนตัวเองครั้งหน้า</p>
+                </div>
+            </div>
+        </div>
+
+        <form method="POST" class="px-6 py-6 space-y-5" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors and not form.item_choice.errors and not form.custom_item_name.errors %}
+            <div class="bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl px-4 py-3">
+                {% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- สถานที่/กิจกรรม -->
+            <div>
+                <label for="id_location" class="block mb-1.5 text-sm font-semibold text-gray-700">
+                    สถานที่/กิจกรรมที่ไป <span class="text-red-400">*</span>
+                </label>
+                <select name="location" id="id_location" required
+                    class="w-full px-3.5 py-2.5 bg-white border {% if form.location.errors %}border-red-300{% else %}border-gray-200{% endif %} rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">
+                    <option value="">-- เลือกสถานที่/กิจกรรม --</option>
+                    {% for loc in form.fields.location.queryset %}
+                    <option value="{{ loc.id }}" {% if selected_location == loc.id|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+                    {% endfor %}
+                </select>
+                {% for err in form.location.errors %}<p class="text-red-500 text-xs mt-1">{{ err }}</p>{% endfor %}
+            </div>
+
+            <!-- สิ่งของ -->
+            <div>
+                <label for="id_item_choice" class="block mb-1.5 text-sm font-semibold text-gray-700">
+                    สิ่งของที่ลืม <span class="text-red-400">*</span>
+                </label>
+                <select name="item_choice" id="id_item_choice"
+                    class="w-full px-3.5 py-2.5 bg-white border {% if form.item_choice.errors %}border-red-300{% else %}border-gray-200{% endif %} rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition disabled:bg-gray-50 disabled:text-gray-400">
+                    <option value="" data-placeholder>-- เลือกสถานที่ก่อน --</option>
+                    {% for item in items %}
+                    <option value="{{ item.id }}" data-location="{{ item.location_id }}"
+                        {% if selected_item == item.id|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
+                    {% endfor %}
+                    <option value="{{ custom_value }}" data-custom {% if selected_item == custom_value %}selected{% endif %}>✏️ อื่น ๆ (พิมพ์ระบุเอง)</option>
+                </select>
+                {% for err in form.item_choice.errors %}<p class="text-red-500 text-xs mt-1">{{ err }}</p>{% endfor %}
+                <p id="no-items-hint" class="hidden text-xs text-gray-400 mt-1">สถานที่นี้ยังไม่มีสิ่งของในลิสต์ — เลือก “อื่น ๆ” เพื่อพิมพ์ระบุเอง</p>
+
+                <!-- พิมพ์ระบุเอง -->
+                <div id="custom-item-wrap" class="hidden mt-3">
+                    <input type="text" name="custom_item_name" id="id_custom_item_name" maxlength="200"
+                        value="{{ form.custom_item_name.value|default_if_none:'' }}"
+                        placeholder="เช่น ร่ม, ที่ชาร์จแบต, ขวดน้ำ"
+                        class="w-full px-3.5 py-2.5 border {% if form.custom_item_name.errors %}border-red-300{% else %}border-emerald-200{% endif %} bg-emerald-50/40 rounded-xl text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">
+                    {% for err in form.custom_item_name.errors %}<p class="text-red-500 text-xs mt-1">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <!-- วันที่ลืม -->
+            <div>
+                <label for="id_forgotten_date" class="block mb-1.5 text-sm font-semibold text-gray-700">
+                    วันที่ลืม <span class="text-red-400">*</span>
+                </label>
+                <input type="date" name="forgotten_date" id="id_forgotten_date" required
+                    value="{{ form.forgotten_date.value|date:'Y-m-d'|default:form.forgotten_date.value|default_if_none:'' }}"
+                    max="{% now 'Y-m-d' %}"
+                    class="w-full px-3.5 py-2.5 bg-white border {% if form.forgotten_date.errors %}border-red-300{% else %}border-gray-200{% endif %} rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">
+                {% for err in form.forgotten_date.errors %}<p class="text-red-500 text-xs mt-1">{{ err }}</p>{% endfor %}
+            </div>
+
+            <!-- หมายเหตุ -->
+            <div>
+                <label for="id_reason_or_note" class="block mb-1.5 text-sm font-semibold text-gray-700">
+                    สาเหตุ / บันทึกเพิ่มเติม <span class="text-gray-400 font-normal">(ไม่บังคับ)</span>
+                </label>
+                <textarea name="reason_or_note" id="id_reason_or_note" rows="3"
+                    placeholder="เช่น รีบออกจากบ้าน, วางไว้คนละที่กับปกติ"
+                    class="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-700 placeholder-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">{{ form.reason_or_note.value|default_if_none:'' }}</textarea>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-3 pt-1">
+                <a href="{% url 'home' %}"
+                    class="flex-1 text-center px-5 py-3 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium no-underline transition">
+                    ยกเลิก
+                </a>
+                <button type="submit"
+                    class="flex-[2] inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:scale-[.99] text-white font-semibold px-5 py-3 rounded-xl shadow-sm transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    บันทึกรายงาน
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    const locationSel = document.getElementById('id_location');
+    const itemSel = document.getElementById('id_item_choice');
+    const placeholder = itemSel.querySelector('[data-placeholder]');
+    const customOpt = itemSel.querySelector('[data-custom]');
+    const itemOpts = Array.from(itemSel.querySelectorAll('option[data-location]'));
+    const customWrap = document.getElementById('custom-item-wrap');
+    const customInput = document.getElementById('id_custom_item_name');
+    const noItemsHint = document.getElementById('no-items-hint');
+
+    // กรองตัวเลือกสิ่งของให้เหลือเฉพาะของสถานที่ที่เลือก
+    function filterItems(keepSelection) {
+        const loc = locationSel.value;
+        let visible = 0;
+        itemOpts.forEach(opt => {
+            const match = opt.dataset.location === loc;
+            opt.hidden = !match;
+            opt.disabled = !match;
+            if (match) visible++;
+        });
+
+        itemSel.disabled = !loc;
+        placeholder.textContent = loc ? '-- เลือกสิ่งของ --' : '-- เลือกสถานที่ก่อน --';
+        noItemsHint.classList.toggle('hidden', !loc || visible > 0);
+
+        const current = itemSel.selectedOptions[0];
+        if (!keepSelection || (current && current.disabled)) {
+            itemSel.value = (loc && visible === 0) ? customOpt.value : '';
+        }
+        toggleCustom();
+    }
+
+    function toggleCustom() {
+        const isCustom = itemSel.value === customOpt.value && !itemSel.disabled;
+        customWrap.classList.toggle('hidden', !isCustom);
+        if (isCustom && document.activeElement === itemSel) customInput.focus();
+    }
+
+    locationSel.addEventListener('change', () => filterItems(false));
+    itemSel.addEventListener('change', toggleCustom);
+    filterItems(true);
+})();
+</script>
+{% endblock %}

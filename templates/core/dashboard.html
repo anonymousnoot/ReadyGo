@@ -1,0 +1,581 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — ReadyGo{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+    <!-- Header & Quick Actions -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800 tracking-tight">Dashboard สถิติของคุณ</h1>
+            <p class="text-sm text-gray-400 mt-0.5">
+                ภาพรวมการเช็คของและสาเหตุการลืม • <span class="text-emerald-600 font-medium">{{ range_label }}</span>
+                {% if selected_location %} • สถานที่: <span class="text-gray-600 font-medium">{{ selected_location.name }}</span>{% endif %}
+            </p>
+        </div>
+        <div class="flex items-center gap-2.5">
+            <a href="{% url 'report_forgotten' %}{% if selected_location %}?location={{ selected_location.id }}{% endif %}"
+                class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-sm font-medium px-4 py-2 rounded-xl no-underline transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                รายงานลืมของ
+            </a>
+            <a href="{% url 'home' %}"
+                class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm no-underline transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                เริ่มเช็คของ
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Time range tabs -->
+        <div class="inline-flex bg-gray-100 p-1 rounded-lg self-start">
+            <a href="?range=month{% if selected_location_id %}&location={{ selected_location_id }}{% endif %}"
+                class="px-3.5 py-1.5 rounded-md text-xs font-medium no-underline transition {% if selected_range == 'month' %}bg-white text-emerald-700 shadow-sm{% else %}text-gray-500 hover:text-gray-800{% endif %}">
+                เดือนนี้
+            </a>
+            <a href="?range=3months{% if selected_location_id %}&location={{ selected_location_id }}{% endif %}"
+                class="px-3.5 py-1.5 rounded-md text-xs font-medium no-underline transition {% if selected_range == '3months' %}bg-white text-emerald-700 shadow-sm{% else %}text-gray-500 hover:text-gray-800{% endif %}">
+                3 เดือนล่าสุด
+            </a>
+            <a href="?range=all{% if selected_location_id %}&location={{ selected_location_id }}{% endif %}"
+                class="px-3.5 py-1.5 rounded-md text-xs font-medium no-underline transition {% if selected_range == 'all' %}bg-white text-emerald-700 shadow-sm{% else %}text-gray-500 hover:text-gray-800{% endif %}">
+                ทั้งหมด
+            </a>
+        </div>
+
+        <!-- Location filter -->
+        <form method="GET" class="flex items-center gap-2 m-0">
+            <input type="hidden" name="range" value="{{ selected_range }}">
+            <label for="location-filter" class="text-xs text-gray-400 whitespace-nowrap">กรองสถานที่:</label>
+            <select id="location-filter" name="location" onchange="this.form.submit()"
+                class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400">
+                <option value="">ทุกสถานที่</option>
+                {% for loc in locations %}
+                <option value="{{ loc.id }}" {% if selected_location_id == loc.id|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <!-- Row 1: 4 Summary KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <!-- Card 1: ลืมของเดือนนี้ / ช่วงที่เลือก -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-gray-400">
+                    {% if selected_range == 'month' %}ลืมของเดือนนี้{% else %}ลืมของ ({{ range_label }}){% endif %}
+                </span>
+                <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                </span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-3xl font-bold text-gray-800 tabular-nums">
+                    {% if selected_range == 'month' %}{{ this_month_forgotten }}{% else %}{{ period_forgotten_count }}{% endif %}
+                </span>
+                <span class="text-sm text-gray-400">ครั้ง</span>
+            </div>
+            <div class="mt-2 text-xs">
+                {% if selected_range == 'month' %}
+                    {% if month_diff < 0 %}
+                    <span class="inline-flex items-center gap-1 text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded-full">
+                        ↓ ลดลง {{ month_diff_abs }} ครั้งจากเดือนก่อน
+                    </span>
+                    {% elif month_diff > 0 %}
+                    <span class="inline-flex items-center gap-1 text-rose-600 font-medium bg-rose-50 px-2 py-0.5 rounded-full">
+                        ↑ เพิ่มขึ้น {{ month_diff_abs }} ครั้งจากเดือนก่อน
+                    </span>
+                    {% else %}
+                    <span class="text-gray-400">เท่ากับเดือนก่อน ({{ prev_month_forgotten }} ครั้ง)</span>
+                    {% endif %}
+                {% else %}
+                    <span class="text-gray-400">เฉพาะเดือนนี้ {{ this_month_forgotten }} ครั้ง</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Card 2: เช็คของก่อนออกจากบ้าน -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-gray-400">เช็คของก่อนออกจากบ้าน</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-3xl font-bold text-gray-800 tabular-nums">{{ sessions_count }}</span>
+                <span class="text-sm text-gray-400">ครั้ง</span>
+            </div>
+            <p class="mt-2 text-xs text-gray-400">
+                เช็คครบทุกรายการ <span class="font-semibold text-emerald-600">{{ completed_sessions_count }}</span> ครั้ง ({{ completion_rate }}%)
+            </p>
+        </div>
+
+        <!-- Card 3: ความพร้อมเฉลี่ย -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-gray-400">ความพร้อมเฉลี่ย</span>
+                <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </span>
+            </div>
+            <div class="flex items-baseline gap-1">
+                <span class="text-3xl font-bold text-gray-800 tabular-nums">{{ avg_readiness }}%</span>
+            </div>
+            <div class="mt-2.5 w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: {{ avg_readiness }}%"></div>
+            </div>
+        </div>
+
+        <!-- Card 4: สถิติไร้การลืม (Streak) -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-gray-400">สถิติไม่ลืมของต่อเนื่อง</span>
+                <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+            </div>
+            {% if days_since_forgotten is None %}
+            <div class="text-2xl font-bold text-emerald-600">ยอดเยี่ยม!</div>
+            <p class="mt-2 text-xs text-gray-400">ยังไม่มีประวัติลืมของเลย</p>
+            {% else %}
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-3xl font-bold {% if days_since_forgotten >= 7 %}text-emerald-600{% elif days_since_forgotten == 0 %}text-amber-600{% else %}text-gray-800{% endif %} tabular-nums">{{ days_since_forgotten }}</span>
+                <span class="text-sm text-gray-400">วัน</span>
+            </div>
+            <p class="mt-2 text-xs text-gray-400 truncate" title="ล่าสุด: {{ latest_forgotten.display_name }}">
+                ล่าสุด: {{ latest_forgotten.display_name }} ({{ latest_forgotten.forgotten_date|date:"j M" }})
+            </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Row 2: 6-Month Trend Chart + Location & Weekday Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+        <!-- 6-Month Chart -->
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="font-bold text-gray-800">แนวโน้ม 6 เดือนล่าสุด</h2>
+                    <p class="text-xs text-gray-400">เปรียบเทียบจำนวนการเช็คของก่อนออก กับจำนวนครั้งที่ลืมของ</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-gray-500">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>เช็คของ</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>ลืมของ</span>
+                </div>
+            </div>
+            <div class="relative h-60">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Locations + Weekday Peak -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex flex-col justify-between gap-5">
+            <!-- Top Forgotten Locations -->
+            <div>
+                <h2 class="font-bold text-gray-800 mb-1">สถานที่ที่ลืมของบ่อย</h2>
+                <p class="text-xs text-gray-400 mb-4">เรียงตามจำนวนครั้งที่ลืม ({{ range_label }})</p>
+                {% if top_locations %}
+                <div class="space-y-3">
+                    {% for loc in top_locations %}
+                    <div>
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <a href="{% url 'checklist_session' loc.id %}" class="font-medium text-gray-700 hover:text-emerald-600 no-underline truncate">
+                                {{ loc.name }}
+                            </a>
+                            <span class="text-gray-500 font-semibold tabular-nums ml-2">{{ loc.count }} ครั้ง</span>
+                        </div>
+                        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-amber-400 rounded-full" style="width: {{ loc.bar_pct }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-gray-400 bg-gray-50 rounded-lg p-3 text-center">ยังไม่มีข้อมูลการลืมในช่วงเวลานี้</p>
+                {% endif %}
+            </div>
+
+            <!-- Weekday distribution -->
+            <div class="pt-4 border-t border-gray-100">
+                <h3 class="text-xs font-semibold text-gray-600 mb-3">วันในสัปดาห์ที่มักลืมของ</h3>
+                <div class="grid grid-cols-7 gap-1.5 items-end h-20">
+                    {% for day in weekday_stats %}
+                    <div class="flex flex-col items-center h-full justify-end">
+                        <span class="text-[10px] font-medium mb-1 {% if day.is_peak %}text-amber-600{% else %}text-gray-400{% endif %}">
+                            {% if day.count %}{{ day.count }}{% endif %}
+                        </span>
+                        <div class="w-full max-w-[22px] rounded-t-md transition-all {% if day.is_peak %}bg-amber-400{% elif day.count %}bg-emerald-200{% else %}bg-gray-100{% endif %}"
+                            style="height: {% if day.count %}{{ day.height_pct }}%{% else %}6px{% endif %}; min-height: 6px;"></div>
+                        <span class="text-[11px] mt-1 {% if day.is_peak %}font-bold text-gray-800{% else %}text-gray-400{% endif %}">{{ day.label }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 3: Deep Insights ("ทำไมถึงลืมสิ่งนี้?" + Top Skipped Items) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+        <!-- ทำไมถึงลืมสิ่งนี้? -->
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <div class="flex items-center justify-between mb-1">
+                <h2 class="font-bold text-gray-800">ของที่ลืมบ่อย &amp; ทำไมถึงลืมสิ่งนี้?</h2>
+                <span class="text-xs text-gray-400">Top {{ top_forgotten_items|length }} รายการ</span>
+            </div>
+            <p class="text-xs text-gray-400 mb-4">สรุปสิ่งของที่ลืมพร้อมสาเหตุที่คุณเคยบันทึกไว้ เพื่อช่วยอุดจุดอ่อนก่อนออกจากบ้าน</p>
+
+            {% if top_reasons %}
+            <!-- สรุปสาเหตุยอดฮิต -->
+            <div class="bg-amber-50/60 border border-amber-100 rounded-xl p-3.5 mb-4">
+                <p class="text-xs font-semibold text-amber-800 mb-2">สาเหตุที่ทำให้ลืมบ่อยที่สุด:</p>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for r in top_reasons %}
+                    <span class="inline-flex items-center gap-1 bg-white border border-amber-200 text-amber-800 text-xs px-2.5 py-1 rounded-full">
+                        “{{ r.text }}”
+                        <span class="font-bold text-amber-600">×{{ r.count }}</span>
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if top_forgotten_items %}
+            <div class="space-y-3">
+                {% for item in top_forgotten_items %}
+                <div class="border border-gray-100 rounded-xl p-4 hover:border-emerald-200 transition">
+                    <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                                {{ forloop.counter }}
+                            </span>
+                            <div>
+                                <h3 class="font-semibold text-gray-800 text-sm">{{ item.name }}</h3>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                    {% for loc in item.locations %}
+                                    <span class="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                                        {{ loc.name }}{% if loc.count > 1 %} ({{ loc.count }}){% endif %}
+                                    </span>
+                                    {% endfor %}
+                                    <span class="text-[11px] text-gray-400">• ล่าสุด {{ item.last_date|date:"j M Y" }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                                ลืม {{ item.count }} ครั้ง
+                            </span>
+                            {% if item.add_report_id %}
+                            <form method="POST" action="{% url 'add_forgotten_to_checklist' item.add_report_id %}" class="m-0">
+                                {% csrf_token %}
+                                <button type="submit"
+                                    title="เพิ่มเข้าเช็คลิสต์ของ {{ item.add_location_name }}"
+                                    class="inline-flex items-center gap-1 text-xs font-medium bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                                    เพิ่มเข้าลิสต์
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- สาเหตุของสิ่งนี้ -->
+                    <div class="mt-2.5 pl-8">
+                        {% if item.reasons %}
+                        <p class="text-[11px] font-semibold text-gray-500 mb-1.5">ทำไมถึงลืมสิ่งนี้:</p>
+                        <ul class="space-y-1">
+                            {% for reason in item.reasons %}
+                            <li class="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 rounded-lg px-3 py-1.5">
+                                <span class="text-amber-500 mt-0.5 flex-shrink-0">•</span>
+                                <span class="flex-1">{{ reason.text }}</span>
+                                {% if reason.count > 1 %}
+                                <span class="text-[11px] font-semibold text-amber-600 flex-shrink-0">{{ reason.count }} ครั้ง</span>
+                                {% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% if item.no_reason_count %}
+                        <p class="text-[11px] text-gray-400 mt-1">อีก {{ item.no_reason_count }} ครั้งไม่ได้ระบุสาเหตุ</p>
+                        {% endif %}
+                        {% else %}
+                        <p class="text-xs text-gray-400 italic">ยังไม่ได้บันทึกสาเหตุ — ลองจดสาเหตุครั้งหน้าเพื่อให้ระบบช่วยวิเคราะห์ได้ดีขึ้น</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="bg-gray-50 rounded-xl p-8 text-center">
+                <p class="text-sm font-medium text-gray-500 mb-1">ยังไม่มีรายการลืมของในช่วงเวลานี้</p>
+                <p class="text-xs text-gray-400 mb-4">หากเผลอลืมอะไร สามารถบันทึกรายงานพร้อมสาเหตุเพื่อให้ระบบช่วยวิเคราะห์ได้เลย</p>
+                <a href="{% url 'report_forgotten' %}"
+                    class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-medium px-4 py-2 rounded-lg no-underline transition">
+                    + บันทึกรายงานลืมของ
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- ของที่มักถูกข้ามตอนเช็คของก่อนออก -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <h2 class="font-bold text-gray-800 mb-1">มักถูกข้ามตอนเช็คของ</h2>
+            <p class="text-xs text-gray-400 mb-4">สิ่งของที่ไม่ได้ติ๊กในหน้าเช็คลิสต์ก่อนออกจากบ้าน</p>
+
+            {% if top_skipped_items %}
+            <div class="space-y-2.5">
+                {% for skipped in top_skipped_items %}
+                <div class="flex items-center justify-between gap-2 bg-gray-50 rounded-xl px-3.5 py-2.5">
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-gray-700 truncate">{{ skipped.item_name }}</p>
+                        {% if skipped.session__location__name %}
+                        <a href="{% url 'checklist_session' skipped.session__location_id %}"
+                            class="text-[11px] text-gray-400 hover:text-emerald-600 no-underline">
+                            {{ skipped.session__location__name }}
+                        </a>
+                        {% endif %}
+                    </div>
+                    <span class="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-full flex-shrink-0">
+                        ข้าม {{ skipped.skip_count }} ครั้ง
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="text-[11px] text-gray-400 mt-4 leading-relaxed">
+                💡 เคล็ดลับ: หากชิ้นไหนไม่จำเป็นต้องพกแล้ว สามารถลบออกจากหน้า <a href="{% url 'checklist_index' %}" class="text-emerald-600 hover:underline">Checklist</a> เพื่อให้ลิสต์กระชับขึ้นได้
+            </p>
+            {% else %}
+            <div class="bg-emerald-50/60 border border-emerald-100 rounded-xl p-6 text-center">
+                <p class="text-sm font-medium text-emerald-700 mb-1">เช็คครบเก่งมาก!</p>
+                <p class="text-xs text-emerald-600/80">ยังไม่มีสิ่งของที่ถูกข้ามในช่วงเวลานี้</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Row 4: Full History Tabs (ประวัติการลืมของ | ประวัติการเช็คของ) -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <!-- Tabs header -->
+        <div class="px-5 pt-4 border-b border-gray-100 flex items-center gap-6">
+            <button type="button" data-tab-btn="forgotten"
+                class="tab-btn pb-3 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-700 transition cursor-pointer">
+                ประวัติการลืมของ
+                <span class="ml-1 text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">{{ forgotten_reports|length }}</span>
+            </button>
+            <button type="button" data-tab-btn="sessions"
+                class="tab-btn pb-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-gray-700 transition cursor-pointer">
+                ประวัติการเช็คของ
+                <span class="ml-1 text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ recent_sessions|length }}</span>
+            </button>
+        </div>
+
+        <!-- Tab 1: Forgotten Reports History -->
+        <div id="tab-forgotten" class="p-5">
+            {% if forgotten_reports %}
+            <div class="divide-y divide-gray-100">
+                {% for report in forgotten_reports %}
+                <div class="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-14 flex-shrink-0 text-center bg-gray-50 border border-gray-100 rounded-lg py-1.5">
+                            <p class="text-sm font-bold text-gray-700 leading-tight">{{ report.forgotten_date|date:"j" }}</p>
+                            <p class="text-[10px] text-gray-400">{{ report.forgotten_date|date:"M Y" }}</p>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-semibold text-gray-800 text-sm">{{ report.display_name }}</span>
+                                <span class="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">{{ report.location.name }}</span>
+                                {% if not report.item %}
+                                <span class="text-[11px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">นอกลิสต์</span>
+                                {% endif %}
+                            </div>
+                            {% if report.reason_or_note %}
+                            <p class="text-xs text-gray-600 mt-1.5 bg-amber-50/50 border-l-2 border-amber-300 pl-2.5 py-1 rounded-r-md">
+                                <span class="font-medium text-amber-800">สาเหตุ:</span> {{ report.reason_or_note }}
+                            </p>
+                            {% else %}
+                            <p class="text-xs text-gray-400 mt-1">ไม่ได้ระบุสาเหตุ</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 sm:flex-shrink-0 self-end sm:self-center">
+                        {% if report.can_add_to_checklist %}
+                        <form method="POST" action="{% url 'add_forgotten_to_checklist' report.id %}" class="m-0">
+                            {% csrf_token %}
+                            <button type="submit"
+                                class="inline-flex items-center gap-1 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                                + เพิ่มเข้าลิสต์
+                            </button>
+                        </form>
+                        {% endif %}
+                        <form method="POST" action="{% url 'delete_forgotten_report' report.id %}" class="m-0"
+                            onsubmit="return confirm('ต้องการลบรายการลืม “{{ report.display_name|escapejs }}” ใช่หรือไม่?')">
+                            {% csrf_token %}
+                            <button type="submit" title="ลบรายการ"
+                                class="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="py-10 text-center">
+                <p class="text-sm text-gray-500 font-medium mb-1">ไม่มีประวัติการลืมของในช่วงเวลานี้</p>
+                <p class="text-xs text-gray-400">ลองเปลี่ยนตัวกรองช่วงเวลาเป็น “ทั้งหมด” เพื่อดูประวัติย้อนหลัง</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Tab 2: Checklist Sessions History -->
+        <div id="tab-sessions" class="p-5 hidden">
+            {% if recent_sessions %}
+            <div class="space-y-2.5">
+                {% for session in recent_sessions %}
+                <details class="group border border-gray-100 rounded-xl overflow-hidden open:border-emerald-200 transition">
+                    <summary class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 cursor-pointer list-none hover:bg-gray-50/70 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 {% if session.is_completed %}bg-emerald-50 text-emerald-600{% else %}bg-amber-50 text-amber-600{% endif %}">
+                                {% if session.is_completed %}
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                {% else %}
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01"/></svg>
+                                {% endif %}
+                            </span>
+                            <div>
+                                <p class="font-semibold text-gray-800 text-sm">{{ session.location.name }}</p>
+                                <p class="text-xs text-gray-400">{{ session.created_at|date:"j M Y • H:i น." }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <div class="w-24 hidden sm:block">
+                                <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                    <div class="h-full {% if session.is_completed %}bg-emerald-500{% else %}bg-amber-400{% endif %} rounded-full"
+                                        style="width: {{ session.progress_percent }}%"></div>
+                                </div>
+                            </div>
+                            <span class="text-xs font-semibold tabular-nums {% if session.is_completed %}bg-emerald-50 text-emerald-700{% else %}bg-amber-50 text-amber-700{% endif %} px-2.5 py-1 rounded-full">
+                                {{ session.checked_items }}/{{ session.total_items }}
+                                {% if session.is_completed %}ครบแล้ว{% else %}(ขาด {{ session.missing_items }}){% endif %}
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                    </summary>
+
+                    <div class="px-4 pb-3.5 pt-2 bg-gray-50/60 border-t border-gray-100">
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for s_item in session.items.all %}
+                            <span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border {% if s_item.is_checked %}bg-emerald-50 border-emerald-200 text-emerald-700{% else %}bg-rose-50 border-rose-200 text-rose-600{% endif %}">
+                                {% if s_item.is_checked %}✓{% else %}✕{% endif %}
+                                {{ s_item.item_name }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="py-10 text-center">
+                <p class="text-sm text-gray-500 font-medium mb-1">ยังไม่มีประวัติการเช็คของในช่วงเวลานี้</p>
+                <a href="{% url 'home' %}" class="text-xs text-emerald-600 hover:underline">ไปหน้าหลักเพื่อเริ่มเช็คของก่อนออกจากบ้าน</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{{ chart_data|json_script:"dashboard-chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    // 1) Tabs switcher (ประวัติการลืมของ / ประวัติการเช็คของ)
+    const tabBtns = document.querySelectorAll('[data-tab-btn]');
+    const panels = {
+        forgotten: document.getElementById('tab-forgotten'),
+        sessions: document.getElementById('tab-sessions'),
+    };
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.tabBtn;
+            tabBtns.forEach(b => {
+                const active = b.dataset.tabBtn === target;
+                b.classList.toggle('border-emerald-500', active);
+                b.classList.toggle('text-emerald-700', active);
+                b.classList.toggle('font-semibold', active);
+                b.classList.toggle('border-transparent', !active);
+                b.classList.toggle('text-gray-400', !active);
+                b.classList.toggle('font-medium', !active);
+            });
+            Object.entries(panels).forEach(([key, el]) => {
+                el.classList.toggle('hidden', key !== target);
+            });
+        });
+    });
+
+    // 2) 6-Month Trend Bar Chart (Chart.js)
+    const canvas = document.getElementById('trendChart');
+    if (canvas && typeof Chart !== 'undefined') {
+        const data = JSON.parse(document.getElementById('dashboard-chart-data').textContent);
+        new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: 'เช็คของก่อนออก (ครั้ง)',
+                        data: data.sessions,
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                        hoverBackgroundColor: 'rgba(5, 150, 105, 1)',
+                        borderRadius: 6,
+                        maxBarThickness: 28,
+                    },
+                    {
+                        label: 'ลืมของ (ครั้ง)',
+                        data: data.forgotten,
+                        backgroundColor: 'rgba(251, 191, 36, 0.9)',
+                        hoverBackgroundColor: 'rgba(245, 158, 11, 1)',
+                        borderRadius: 6,
+                        maxBarThickness: 28,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1f2937',
+                        padding: 10,
+                        cornerRadius: 8,
+                    },
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#6b7280', font: { size: 12 } },
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            stepSize: 1,
+                            color: '#9ca3af',
+                            font: { size: 11 },
+                        },
+                        grid: { color: '#f3f4f6' },
+                    },
+                },
+            },
+        });
+    }
+})();
+</script>
+{% endblock %}

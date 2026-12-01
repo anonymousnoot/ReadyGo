@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}หน้าหลัก — ReadyGo{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    {% if user.is_authenticated %}
+    <!-- Welcome Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 bg-gray-100">
+                {% if user.profile.avatar %}
+                <img src="{{ user.profile.avatar.url }}" alt="avatar" class="w-full h-full object-cover">
+                {% else %}
+                <div class="w-full h-full flex items-center justify-center bg-emerald-500 text-white font-bold text-lg">
+                    {{ user.username|first|upper }}
+                </div>
+                {% endif %}
+            </div>
+            <div>
+                <p class="text-gray-400 text-sm">ยินดีต้อนรับกลับมา</p>
+                <h2 class="text-xl font-bold text-gray-800">{{ user.get_full_name|default:user.username }}</h2>
+                <p class="text-gray-400 text-sm">{{ user.email }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-2 gap-4">
+        <a href="{% url 'checklist_index' %}"
+            class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:border-emerald-300 hover:shadow-md transition no-underline group">
+            <p class="font-semibold text-gray-700 text-sm mb-1"> Checklist</p>
+            <p class="text-gray-400 text-xs">จัดการรายการสิ่งของ</p>
+        </a>
+        <a href="{% url 'report_forgotten' %}"
+            class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:border-amber-300 hover:shadow-md transition no-underline group">
+            <p class="flex items-center gap-1.5 font-semibold text-gray-700 text-sm mb-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                รายงานลืมของ
+            </p>
+            <p class="text-gray-400 text-xs">บันทึกของที่ลืมย้อนหลัง</p>
+        </a>
+        <a href="{% url 'dashboard' %}"
+            class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:border-emerald-300 hover:shadow-md transition no-underline group">
+            <p class="flex items-center gap-1.5 font-semibold text-gray-700 text-sm mb-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                Dashboard
+            </p>
+            <p class="text-gray-400 text-xs">สถิติการลืมและประวัติเช็คของ</p>
+        </a>
+        <a href="{% url 'profile_edit' %}"
+            class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:border-blue-300 hover:shadow-md transition no-underline group">
+            <p class="font-semibold text-gray-700 text-sm mb-1"> โปรไฟล์</p>
+            <p class="text-gray-400 text-xs">แก้ไขข้อมูลส่วนตัว</p>
+        </a>
+    </div>
+
+    <!-- กิจกรรมวันนี้ (จาก Schedule) -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mt-6">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-gray-800">กิจกรรมวันนี้</h2>
+            <a href="{% url 'schedule' %}" class="text-xs text-emerald-600 hover:underline no-underline">ดูตารางทั้งหมด →</a>
+        </div>
+        {% if today_activities %}
+        <div class="space-y-2">
+            {% for act in today_activities %}
+            <div class="flex items-center justify-between gap-3 rounded-xl px-4 py-3 border {% if act.is_checked %}border-emerald-200 bg-emerald-50/50{% else %}border-gray-100{% endif %}">
+                <div class="min-w-0">
+                    <p class="font-semibold text-gray-800 text-sm truncate">{{ act.display_title }}</p>
+                    <p class="text-xs text-gray-400">{{ act.local_start|time:"H:i" }} น.{% if act.title %} • {{ act.location.name }}{% endif %}</p>
+                </div>
+                {% if act.is_checked %}
+                <span class="flex-shrink-0 text-xs font-medium text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">✓ เช็คแล้ว</span>
+                {% else %}
+                <a href="{% url 'checklist_session' act.location_id %}?activity={{ act.id }}"
+                    class="flex-shrink-0 inline-flex items-center gap-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg no-underline transition">
+                    เริ่มเช็คของ
+                </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-gray-400">วันนี้ไม่มีกิจกรรมที่วางแผนไว้ — <a href="{% url 'schedule_create' %}" class="text-emerald-600 hover:underline">เพิ่มกิจกรรมล่วงหน้า</a></p>
+        {% endif %}
+    </div>
+
+    <!-- กิจกรรมของคุณ -->
+    <div class="mt-6 mb-6">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold text-gray-800">กิจกรรมของคุณ</h2>
+            <a href="{% url 'checklist_index' %}"
+                class="inline-flex items-center gap-1 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium px-4 py-2 rounded-lg no-underline transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                สร้างกิจกรรมเอง
+            </a>
+        </div>
+
+        {% if locations %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for location in locations %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex flex-col justify-between hover:border-emerald-300 hover:shadow-md transition">
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </span>
+                        <h3 class="font-semibold text-gray-800">{{ location.name }}</h3>
+                    </div>
+
+                    {% with items=location.checklistitem_set.all %}
+                    {% if items %}
+                    <p class="text-gray-500 text-sm mb-1">สิ่งของ {{ items|length }} รายการ</p>
+                    <div class="flex flex-wrap gap-1.5 mb-3">
+                        {% for item in items|slice:":4" %}
+                        <span class="inline-block bg-gray-100 text-gray-600 text-xs px-2.5 py-1 rounded-full">{{ item.name }}</span>
+                        {% endfor %}
+                        {% if items|length > 4 %}
+                        <span class="inline-block text-gray-400 text-xs px-2 py-1">+{{ items|length|add:"-4" }} อื่นๆ</span>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <p class="text-gray-400 text-sm mb-3">ยังไม่มีสิ่งของในรายการ</p>
+                    {% endif %}
+                    {% endwith %}
+                </div>
+
+                <a href="{% url 'checklist_session' location.id %}"
+                    class="inline-flex items-center justify-center gap-1.5 w-full text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-medium px-4 py-2 rounded-lg no-underline transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    เริ่มเช็คของ
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
+            <div class="w-14 h-14 mx-auto mb-4 flex items-center justify-center rounded-full bg-gray-100">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </div>
+            <p class="text-gray-500 mb-1 font-medium">ยังไม่มีกิจกรรม</p>
+            <p class="text-gray-400 text-sm mb-5">เริ่มสร้างกิจกรรมแรกของคุณเพื่อจัดการสิ่งของที่ต้องเตรียม</p>
+            <a href="{% url 'checklist_index' %}"
+                class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium px-5 py-2.5 rounded-lg no-underline transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                สร้างกิจกรรมแรก
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% else %}
+    <!-- Guest -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">ยินดีต้อนรับสู่ ReadyGo</h2>
+        <p class="text-gray-400 mb-6">โปรดเข้าสู่ระบบเพื่อเริ่มใช้งาน</p>
+        <div class="flex justify-center gap-3">
+            <a href="{% url 'login' %}"
+                class="bg-emerald-500 hover:bg-emerald-400 text-white px-5 py-2 rounded-lg font-medium no-underline transition text-sm">เข้าสู่ระบบ</a>
+            <a href="{% url 'register' %}"
+                class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-2 rounded-lg font-medium no-underline transition text-sm">สมัครสมาชิก</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
