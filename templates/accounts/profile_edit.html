@@ -10,21 +10,30 @@
 
         <!-- Avatar Preview -->
         <div class="flex flex-col items-center mb-6">
-            <div class="w-24 h-24 rounded-full overflow-hidden bg-gray-100 ring-2 ring-gray-200 mb-3" id="avatar-preview-wrap">
+            <div class="w-24 h-24 rounded-full overflow-hidden bg-gray-100 ring-2 ring-gray-200 mb-3"
+                id="avatar-preview-wrap">
                 {% if form.instance.avatar %}
-                    <img id="avatar-preview"
-                         src="{{ form.instance.avatar.url }}"
-                         alt="avatar"
-                         class="w-full h-full object-cover">
+                <img id="avatar-preview" src="{{ form.instance.avatar.url }}" alt="avatar"
+                    class="w-full h-full object-cover">
                 {% else %}
-                    <div id="avatar-placeholder"
-                         class="w-full h-full flex items-center justify-center bg-emerald-500 text-white font-bold text-3xl">
-                        {{ request.user.username|first|upper }}
-                    </div>
-                    <img id="avatar-preview" src="" alt="avatar" class="w-full h-full object-cover hidden">
+                <div id="avatar-placeholder"
+                    class="w-full h-full flex items-center justify-center bg-emerald-500 text-white font-bold text-3xl">
+                    {{ request.user.username|first|upper }}
+                </div>
+                <img id="avatar-preview" src="" alt="avatar" class="w-full h-full object-cover hidden">
                 {% endif %}
             </div>
             <p class="text-xs text-gray-400">JPG, PNG ขนาดไม่เกิน 2MB</p>
+            {% if form.instance.avatar %}
+            <form method="POST" action="{% url 'profile_avatar_delete' %}" class="mt-2 m-0"
+                  onsubmit="return confirm('ต้องการลบรูปโปรไฟล์ใช่หรือไม่?')">
+                {% csrf_token %}
+                <button type="submit"
+                    class="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium transition cursor-pointer">
+                    ลบรูปโปรไฟล์
+                </button>
+            </form>
+            {% endif %}
         </div>
 
         <!-- Form -->
@@ -35,9 +44,11 @@
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">รูปโปรไฟล์</label>
                 <label for="{{ form.avatar.id_for_label }}"
-                       class="flex items-center gap-2 w-full px-4 py-2.5 border border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-emerald-400 hover:bg-emerald-50 transition text-sm text-gray-500">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    class="flex items-center gap-2 w-full px-4 py-2.5 border border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-emerald-400 hover:bg-emerald-50 transition text-sm text-gray-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                     <span id="file-label">คลิกเพื่อเลือกรูปภาพ...</span>
                 </label>
@@ -47,13 +58,13 @@
 
             <!-- Bio field -->
             <div>
-                <label for="{{ form.bio.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
-                <textarea name="bio" id="{{ form.bio.id_for_label }}"
-                          rows="3"
-                          placeholder="เล่าเกี่ยวกับตัวเองสักนิด..."
-                          class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-emerald-400 transition resize-none">{{ form.bio.value|default:'' }}</textarea>
+                <label for="{{ form.bio.id_for_label }}"
+                    class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+                <textarea name="bio" id="{{ form.bio.id_for_label }}" rows="3"
+                    placeholder="เล่าเกี่ยวกับตัวเองสักนิด..."
+                    class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-emerald-400 transition resize-none">{{ form.bio.value|default:'' }}</textarea>
                 {% if form.bio.errors %}
-                    <p class="text-xs text-red-500 mt-1">{{ form.bio.errors|join:", " }}</p>
+                <p class="text-xs text-red-500 mt-1">{{ form.bio.errors|join:", " }}</p>
                 {% endif %}
             </div>
 
@@ -61,7 +72,7 @@
             {% if form.errors and not form.bio.errors %}
             <div class="text-sm text-red-500 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
                 {% for field, errors in form.errors.items %}
-                    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+                {% for error in errors %}<p>{{ error }}</p>{% endfor %}
                 {% endfor %}
             </div>
             {% endif %}
@@ -69,7 +80,7 @@
             <!-- Submit -->
             <div class="flex justify-end gap-3 pt-2">
                 <a href="{% url 'home' %}"
-                   class="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 no-underline transition">
+                    class="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 no-underline transition">
                     ยกเลิก
                 </a>
                 <button type="submit"
@@ -83,12 +94,17 @@
 
 <!-- ซ่อน input[type=file] จริง + preview JS -->
 <style>
-    input[type="file"]#{{ form.avatar.id_for_label }} { display: none; }
+    input[type="file"]#{{ form.avatar.id_for_label }
+    }
+
+        {
+        display: none;
+    }
 </style>
 <script>
     const fileInput = document.getElementById('{{ form.avatar.id_for_label }}');
     const fileLabel = document.getElementById('file-label');
-    const preview   = document.getElementById('avatar-preview');
+    const preview = document.getElementById('avatar-preview');
     const placeholder = document.getElementById('avatar-placeholder');
 
     fileInput.addEventListener('change', function () {

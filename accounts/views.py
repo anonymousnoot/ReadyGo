@@ -1,8 +1,11 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.views.generic import CreateView
 from django.views.generic.edit import UpdateView
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.views.decorators.http import require_POST
 from .forms import RegisterForm, ProfileForm
 from django.urls import reverse_lazy
 
@@ -59,3 +62,14 @@ class MyLoginView(LoginView):
 
 class MyLogoutView(LogoutView):
     next_page = 'home'
+
+
+@login_required
+@require_POST
+def profile_avatar_delete(request):
+    """ลบรูปโปรไฟล์ของผู้ใช้ (คงบัญชีและข้อมูลอื่นไว้)"""
+    profile = getattr(request.user, "profile", None)
+    if profile and profile.avatar:
+        profile.avatar.delete(save=True)
+        messages.success(request, "ลบรูปโปรไฟล์เรียบร้อยแล้ว")
+    return redirect("profile_edit")

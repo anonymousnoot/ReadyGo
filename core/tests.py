@@ -181,13 +181,6 @@ class ScheduleTests(TestCase):
         self.assertContains(resp, "สอบกลางภาค")
         self.assertContains(resp, "calendar.google.com/calendar/render?action=TEMPLATE")
 
-        ics = self.client.get(reverse("schedule_ics", args=[act.id]))
-        self.assertEqual(ics.status_code, 200)
-        body = ics.content.decode()
-        self.assertIn("BEGIN:VEVENT", body)
-        self.assertIn("DTSTART:", body)
-        self.assertTrue(all(len(line.encode()) <= 75 for line in body.split("\r\n")))
-
     def test_validation(self):
         # ห้ามสร้างย้อนหลัง
         resp = self._create(days_ahead=-1)
@@ -209,7 +202,7 @@ class ScheduleTests(TestCase):
         self.client.post(url, {"items": [self.key.id], "activity": act.id})
         act.refresh_from_db()
         self.assertTrue(act.is_checked)
-        self.assertContains(self.client.get(reverse("home")), "เช็คแล้ว")
+        self.assertContains(self.client.get(reverse("home")), "ตรวจสอบแล้ว")
 
     def test_copy_and_permissions(self):
         self._create()
@@ -220,9 +213,65 @@ class ScheduleTests(TestCase):
 
         self.client.login(username="dave", password="secret")
         self.assertEqual(self.client.get(reverse("schedule_edit", args=[act.id])).status_code, 404)
-        self.assertEqual(self.client.get(reverse("schedule_ics", args=[act.id])).status_code, 404)
         self.assertEqual(self.client.post(reverse("schedule_delete", args=[act.id])).status_code, 404)
 
         self.client.login(username="carol", password="secret")
         self.client.post(reverse("schedule_delete", args=[act.id]))
         self.assertFalse(ScheduledActivity.objects.exists())
+
+
+class ChecklistIndexGroupedTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="eve", password="secret")
+        Profile.objects.create(user=self.user)
+        self.mountain = Location.objects.create(name="ภูเขา")
+        self.sea = Location.objects.create(name="ทะเล")
+        ChecklistItem.objects.create(name="ไฟฉาย", location=self.mountain)
+        ChecklistItem.objects.create(name="ผ้าเช็ดตัว", location=self.sea)
+        self.client.login(username="eve", password="secret")
+
+    def test_grouped_view_and_duplicate_guard(self):
+        resp = self.client.get(reverse("checklist_index"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "ภูเขา")
+        self.assertContains(resp, "ทะเล")
+        self.assertContains(resp, "ไฟฉาย")
+        self.assertContains(resp, "ผ้าเช็ดตัว")
+
+        # เพิ่มสิ่งของซ้ำในสถานที่เดียวกันต้องไม่สร้างซ้ำ
+        resp_dup = self.client.post(
+            reverse("checklist_index"),
+            {"action": "add_item", "name": "ไฟฉาย", "location_id": self.mountain.id},
+            follow=True,
+        )
+        self.assertEqual(resp_dup.status_code, 200)
+        self.assertEqual(ChecklistItem.objects.filter(location=self.mountain, name="ไฟฉาย").count(), 1)
+
+        # เพิ่มสิ่งของใหม่ในสถานที่เดิมต้องสำเร็จและเปิดการ์ดนั้นค้างไว้
+        resp_new = self.client.post(
+            reverse("checklist_index"),
+            {"action": "add_item", "name": "เต็นท์", "location_id": self.mountain.id},
+        )
+        self.assertRedirects(resp_new, f"{reverse('checklist_index')}?open={self.mountain.id}")
+        self.assertTrue(ChecklistItem.objects.filter(location=self.mountain, name="เต็นท์").exists())
+
+    def test_delete_location(self):
+        resp = self.client.post(reverse("delete_location", args=[self.sea.id]), follow=True)
+        self.assertRedirects(resp, reverse("checklist_index"))
+        self.assertFalse(Location.objects.filter(pk=self.sea.id).exists())
+        self.assertFalse(ChecklistItem.objects.filter(name="ผ้าเช็ดตัว").exists())
+
+    def test_edit_location(self):
+        # แก้ไขชื่อสำเร็จ
+        resp = self.client.post(reverse("edit_location", args=[self.mountain.id]), {"name": "ภูเขาและแคมป์"})
+        self.assertRedirects(resp, f"{reverse('checklist_index')}?open={self.mountain.id}")
+        self.mountain.refresh_from_db()
+        self.assertEqual(self.mountain.name, "ภูเขาและแคมป์")
+
+        # ห้ามตั้งชื่อซ้ำกับกิจกรรมอื่นที่มีอยู่แล้ว
+        resp_dup = self.client.post(
+            reverse("edit_location", args=[self.mountain.id]), {"name": "ทะเล"}, follow=True
+        )
+        self.assertEqual(resp_dup.status_code, 200)
+        self.mountain.refresh_from_db()
+        self.assertEqual(self.mountain.name, "ภูเขาและแคมป์")

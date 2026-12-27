@@ -61,7 +61,7 @@
                     <option value="{{ item.id }}" data-location="{{ item.location_id }}"
                         {% if selected_item == item.id|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
                     {% endfor %}
-                    <option value="{{ custom_value }}" data-custom {% if selected_item == custom_value %}selected{% endif %}>✏️ อื่น ๆ (พิมพ์ระบุเอง)</option>
+                    <option value="{{ custom_value }}" data-custom {% if selected_item == custom_value %}selected{% endif %}>อื่น ๆ (พิมพ์ระบุเอง)</option>
                 </select>
                 {% for err in form.item_choice.errors %}<p class="text-red-500 text-xs mt-1">{{ err }}</p>{% endfor %}
                 <p id="no-items-hint" class="hidden text-xs text-gray-400 mt-1">สถานที่นี้ยังไม่มีสิ่งของในลิสต์ — เลือก “อื่น ๆ” เพื่อพิมพ์ระบุเอง</p>

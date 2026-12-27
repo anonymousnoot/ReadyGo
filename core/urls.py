@@ -4,6 +4,8 @@ from . import schedule_views, views
 
 urlpatterns = [
     path('', views.checklist_index, name='checklist_index'),
+    path('location/<int:pk>/edit/', views.edit_location, name='edit_location'),
+    path('location/<int:pk>/delete/', views.delete_location, name='delete_location'),
     path('item/<int:pk>/edit/', views.edit_item, name='edit_item'),
     path('item/<int:pk>/delete/', views.delete_item, name='delete_item'),
 
@@ -27,5 +29,4 @@ urlpatterns = [
     path('schedule/new/', schedule_views.schedule_create, name='schedule_create'),
     path('schedule/<int:pk>/edit/', schedule_views.schedule_edit, name='schedule_edit'),
     path('schedule/<int:pk>/delete/', schedule_views.schedule_delete, name='schedule_delete'),
-    path('schedule/<int:pk>/calendar.ics', schedule_views.schedule_ics, name='schedule_ics'),
 ]

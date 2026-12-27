@@ -3,107 +3,331 @@
 {% block title %}Checklist — ReadyGo{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto">
+<div class="max-w-4xl mx-auto">
 
-    <!-- Form Container -->
-    <div class="bg-white rounded-xl shadow-md p-6 mb-8">
-        <div class="text-center mb-6">
-            <h1 class="text-2xl font-bold text-[#2c3e50] mb-2">รายการสถานที่และสิ่งของ</h1>
-            <p class="text-gray-500">จัดการสถานที่และรายการสิ่่งของ ของคุณ</p>
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800 tracking-tight">จัดการสถานที่และสิ่งของ</h1>
+            <p class="text-sm text-gray-400 mt-0.5">จัดกลุ่มรายการสิ่งของแยกตามแต่ละกิจกรรม เพื่อให้ง่ายต่อการดูแลและตรวจสอบก่อนออกเดินทาง</p>
         </div>
-        <!-- Add Location Form -->
-        <h3 class="text-lg font-semibold text-gray-700 mb-4">เพิ่มสถานที่ใหม่</h3>
-        <form method="POST" action="{% url 'checklist_index' %}"
-            class="flex gap-3 items-end mb-6 pb-6 border-b border-gray-200">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="add_location">
-            <div class="flex-1">
-                <label for="location_name" class="block mb-1 font-semibold text-sm">ชื่อสถานที่</label>
-                <input type="text" id="location_name" name="location_name" required
-                    placeholder="เช่น มหาวิทยาลัย, ฟิตเนส, ห้องแล็บ"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-blue-400 transition">
-            </div>
-            <button type="submit"
-                class="bg-[#2ecc71] hover:bg-green-600 text-white px-4 py-2 rounded-md font-medium transition cursor-pointer">
-                บันทึกสถานที่
-            </button>
-        </form>
-
-        <!-- Add Item Form -->
-        <h3 class="text-lg font-semibold text-gray-700 mb-4">เพิ่มสิ่งของในเช็คลิสต์</h3>
-        <form method="POST" action="{% url 'checklist_index' %}">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="add_item">
-            <div class="mb-4">
-                <label for="name" class="block mb-1 font-semibold text-sm">ชื่อสิ่งของ</label>
-                <input type="text" id="name" name="name" required placeholder="เช่น กุญแจบ้าน, บัตรนักศึกษา, โน้ตบุ๊ก"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-blue-400 transition">
-            </div>
-            <div class="mb-4">
-                <label for="location_id" class="block mb-1 font-semibold text-sm">สถานที่</label>
-                <select id="location_id" name="location_id" required
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-blue-400 transition bg-white">
-                    <option value="" disabled selected>-- เลือกสถานที่ --</option>
-                    {% for loc in locations %}
-                    <option value="{{ loc.id }}">{{ loc.name }}</option>
-                    {% empty %}
-                    <option value="" disabled>-- ยังไม่มีสถานที่ กรุณาเพิ่มสถานที่ก่อน --</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <button type="submit"
-                class="bg-[#3498db] hover:bg-blue-600 text-white px-4 py-2 rounded-md font-medium transition cursor-pointer">
-                บันทึกสิ่งของ
-            </button>
-        </form>
-
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+            <span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/80 text-gray-600 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                {{ locations|length }} กิจกรรม
+            </span>
+            <span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/80 text-gray-600 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+                {{ total_items_count }} รายการ
+            </span>
+        </div>
     </div>
 
-    <!-- Table -->
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-        <table class="w-full">
-            <thead>
-                <tr class="bg-gray-50">
-                    <th class="text-left px-4 py-3 font-semibold text-[#2c3e50] border-b border-gray-200">ชื่อสิ่งของ
-                    </th>
-                    <th class="text-left px-4 py-3 font-semibold text-[#2c3e50] border-b border-gray-200">สถานที่</th>
-                    <th class="text-left px-4 py-3 font-semibold text-[#2c3e50] border-b border-gray-200">เวลาที่บันทึก
-                    </th>
-                    <th class="text-left px-4 py-3 font-semibold text-[#2c3e50] border-b border-gray-200">จัดการ</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in items %}
-                <tr class="hover:bg-gray-50 border-b border-gray-100 last:border-0">
-                    <td class="px-4 py-3">{{ item.name }}</td>
-                    <td class="px-4 py-3">{{ item.location.name|default:"-" }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-500">{{ item.created_at|date:"d M Y H:i" }}</td>
-                    <td class="px-4 py-3">
-                        <div class="flex gap-2">
-                            <a href="{% url 'edit_item' item.pk %}"
-                                class="bg-[#f39c12] hover:bg-yellow-600 text-white text-sm px-3 py-1 rounded no-underline transition">
-                                แก้ไข
+    <!-- Top Quick-Add Forms -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <!-- เพิ่มกิจกรรม/สถานที่ -->
+        <div class="bg-white rounded-2xl shadow-soft border border-gray-100 p-5">
+            <div class="flex items-center gap-2.5 mb-3.5">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </span>
+                <div>
+                    <h2 class="text-sm font-bold text-gray-800">เพิ่มกิจกรรม / สถานที่ใหม่</h2>
+                    <p class="text-[11px] text-gray-400">เช่น มหาวิทยาลัย, ฟิตเนส, ภูเขา</p>
+                </div>
+            </div>
+            <form method="POST" action="{% url 'checklist_index' %}" class="flex gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_location">
+                <input type="text" name="location_name" required placeholder="ชื่อสถานที่หรือกิจกรรม..."
+                    class="flex-1 min-w-0 px-3.5 py-2 text-sm bg-gray-50/70 border border-gray-200 rounded-xl text-gray-700 placeholder-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">
+                <button type="submit"
+                    class="inline-flex items-center gap-1 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition cursor-pointer flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    สร้าง
+                </button>
+            </form>
+        </div>
+
+        <!-- เพิ่มสิ่งของ -->
+        <div class="bg-white rounded-2xl shadow-soft border border-gray-100 p-5">
+            <div class="flex items-center gap-2.5 mb-3.5">
+                <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                </span>
+                <div>
+                    <h2 class="text-sm font-bold text-gray-800">เพิ่มสิ่งของเข้ากิจกรรม</h2>
+                    <p class="text-[11px] text-gray-400">เลือกสถานที่ หรือเพิ่มในกล่องกิจกรรมด้านล่างก็ได้</p>
+                </div>
+            </div>
+            <form method="POST" action="{% url 'checklist_index' %}" class="flex flex-col sm:flex-row gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_item">
+                <input type="text" name="name" required placeholder="ชื่อสิ่งของ..."
+                    class="flex-1 min-w-0 px-3.5 py-2 text-sm bg-gray-50/70 border border-gray-200 rounded-xl text-gray-700 placeholder-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">
+                <select name="location_id" required
+                    class="sm:w-36 px-3 py-2 text-sm bg-gray-50/70 border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">
+                    <option value="" disabled selected>-- สถานที่ --</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc.id }}" {% if open_location_id == loc.id %}selected{% endif %}>{{ loc.name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" {% if not locations %}disabled{% endif %}
+                    class="inline-flex items-center justify-center gap-1 bg-teal-500 hover:bg-teal-600 disabled:bg-gray-200 disabled:text-gray-400 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition cursor-pointer disabled:cursor-not-allowed flex-shrink-0">
+                    บันทึก
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if locations %}
+    <!-- Search & Expand/Collapse Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="relative flex-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="search" id="checklist-search" placeholder="ค้นหาชื่อกิจกรรม หรือสิ่งของ (เช่น ภูเขา, ไฟฉาย)..."
+                class="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-gray-200/80 rounded-xl shadow-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">
+        </div>
+        <button type="button" id="toggle-all-btn"
+            class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200/80 text-gray-600 text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-sm transition cursor-pointer flex-shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+            <span id="toggle-all-label">กางทั้งหมด</span>
+        </button>
+    </div>
+
+    <!-- Activity Accordion Cards -->
+    <div class="space-y-3" id="location-groups">
+        {% for loc in locations %}
+        {% with loc_items=loc.checklistitem_set.all %}
+        <details class="location-card group bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden open:border-emerald-200 transition"
+            data-location-name="{{ loc.name|lower }}"
+            {% if open_location_id == loc.id or not open_location_id and forloop.first %}open{% endif %}>
+
+            <summary class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 cursor-pointer list-none hover:bg-gray-50/70 transition select-none">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-gray-800 text-base truncate">{{ loc.name }}</h3>
+                            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full {% if loc_items %}bg-emerald-50 text-emerald-700{% else %}bg-gray-100 text-gray-400{% endif %}">
+                                {{ loc_items|length }} รายการ
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <a href="{% url 'checklist_session' loc.id %}" onclick="event.stopPropagation()"
+                        class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg no-underline shadow-sm transition mr-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        เริ่มตรวจสอบสิ่งของ
+                    </a>
+                    <button type="button" title="แก้ไขชื่อกิจกรรม"
+                        onclick="event.stopPropagation(); openEditLocationModal('{% url 'edit_location' loc.id %}', '{{ loc.name|escapejs }}')"
+                        class="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <form method="POST" action="{% url 'delete_location' loc.id %}" class="m-0" onclick="event.stopPropagation()"
+                        onsubmit="return confirm('ต้องการลบกิจกรรม “{{ loc.name|escapejs }}” และสิ่งของทั้งหมด {{ loc_items|length }} รายการในกลุ่มนี้ใช่หรือไม่?');">
+                        {% csrf_token %}
+                        <button type="submit" title="ลบกิจกรรม"
+                            class="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </form>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 transition-transform duration-200 group-open:rotate-180 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </div>
+            </summary>
+
+            <div class="border-t border-gray-100 bg-gray-50/40 px-5 py-4">
+                <!-- Inline Add Item inside this activity -->
+                <form method="POST" action="{% url 'checklist_index' %}" class="flex gap-2 mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_item">
+                    <input type="hidden" name="location_id" value="{{ loc.id }}">
+                    <input type="text" name="name" required placeholder="+ เพิ่มสิ่งของใน “{{ loc.name }}”..."
+                        class="flex-1 min-w-0 px-3.5 py-2 text-sm bg-white border border-gray-200 rounded-xl text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition">
+                    <button type="submit"
+                        class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer flex-shrink-0">
+                        + เพิ่ม
+                    </button>
+                </form>
+
+                <!-- Items list -->
+                {% if loc_items %}
+                <div class="bg-white rounded-xl border border-gray-100 divide-y divide-gray-100">
+                    {% for item in loc_items %}
+                    <div class="item-row flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-emerald-50/30 transition"
+                        data-item-name="{{ item.name|lower }}">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+                            <span class="text-sm text-gray-700 font-medium truncate">{{ item.name }}</span>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <a href="{% url 'edit_item' item.pk %}" title="แก้ไข"
+                                class="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 no-underline transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                             </a>
-                            <form method="POST" action="{% url 'delete_item' item.pk %}"
-                                onsubmit="return confirm('คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้?');">
+                            <form method="POST" action="{% url 'delete_item' item.pk %}" class="m-0"
+                                onsubmit="return confirm('ต้องการลบ “{{ item.name|escapejs }}” ใช่หรือไม่?');">
                                 {% csrf_token %}
-                                <button type="submit"
-                                    class="bg-[#e74c3c] hover:bg-red-600 text-white text-sm px-3 py-1 rounded transition cursor-pointer">
-                                    ลบ
+                                <button type="submit" title="ลบ"
+                                    class="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                 </button>
                             </form>
                         </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="4" class="text-center py-8 text-gray-400">ยังไม่มีรายการสิ่งของในเช็คลิสต์</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-gray-400 text-center py-4 bg-white rounded-xl border border-dashed border-gray-200">
+                    ยังไม่มีสิ่งของในกิจกรรมนี้ — พิมพ์เพิ่มด้านบนได้เลย
+                </p>
+                {% endif %}
+            </div>
+        </details>
+        {% endwith %}
+        {% endfor %}
     </div>
 
+    <div id="search-empty" class="hidden bg-white rounded-2xl shadow-soft border border-gray-100 p-8 text-center mt-3">
+        <p class="text-sm font-medium text-gray-500">ไม่พบกิจกรรมหรือสิ่งของที่ตรงกับคำค้นหา</p>
+    </div>
+
+    {% else %}
+    <div class="bg-white rounded-2xl shadow-soft border border-gray-100 p-10 text-center">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        </div>
+        <p class="text-gray-700 font-semibold mb-1">ยังไม่มีกิจกรรมในเช็คลิสต์</p>
+        <p class="text-sm text-gray-400">เริ่มสร้างกิจกรรมแรกด้านบน เช่น มหาวิทยาลัย, ฟิตเนส หรือ ทริปภูเขา</p>
+    </div>
+    {% endif %}
+
+    {% if unassigned_items %}
+    <div class="mt-6 bg-white rounded-2xl shadow-soft border border-amber-200/80 p-5">
+        <h3 class="text-sm font-bold text-gray-800 mb-2">สิ่งของที่ยังไม่ระบุสถานที่ ({{ unassigned_items|length }})</h3>
+        <div class="divide-y divide-gray-100">
+            {% for item in unassigned_items %}
+            <div class="flex items-center justify-between py-2">
+                <span class="text-sm text-gray-700">{{ item.name }}</span>
+                <div class="flex items-center gap-2">
+                    <a href="{% url 'edit_item' item.pk %}" class="text-xs text-amber-600 hover:underline no-underline">จัดเข้ากิจกรรม</a>
+                    <form method="POST" action="{% url 'delete_item' item.pk %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="text-xs text-red-500 hover:underline cursor-pointer">ลบ</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
 </div>
 
+{% if locations %}
+<script>
+(function () {
+    const searchInput = document.getElementById('checklist-search');
+    const cards = Array.from(document.querySelectorAll('.location-card'));
+    const emptyState = document.getElementById('search-empty');
+    const toggleBtn = document.getElementById('toggle-all-btn');
+    const toggleLabel = document.getElementById('toggle-all-label');
+
+    function syncToggleLabel() {
+        const allOpen = cards.every(c => c.open);
+        toggleLabel.textContent = allOpen ? 'พับทั้งหมด' : 'กางทั้งหมด';
+    }
+
+    toggleBtn.addEventListener('click', () => {
+        const allOpen = cards.every(c => c.open);
+        cards.forEach(c => { c.open = !allOpen; });
+        syncToggleLabel();
+    });
+    cards.forEach(c => c.addEventListener('toggle', syncToggleLabel));
+
+    searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        let visibleCards = 0;
+
+        cards.forEach(card => {
+            const locMatch = card.dataset.locationName.includes(q);
+            const rows = Array.from(card.querySelectorAll('.item-row'));
+            let matchedRows = 0;
+
+            rows.forEach(row => {
+                const match = !q || locMatch || row.dataset.itemName.includes(q);
+                row.classList.toggle('hidden', !match);
+                if (match) matchedRows++;
+            });
+
+            const showCard = !q || locMatch || matchedRows > 0;
+            card.classList.toggle('hidden', !showCard);
+            if (showCard) {
+                visibleCards++;
+                if (q) card.open = true;
+            }
+        });
+
+        emptyState.classList.toggle('hidden', visibleCards > 0);
+    });
+
+    syncToggleLabel();
+})();
+</script>
+{% endif %}
+{% endblock %}
+
+{% block modals %}
+{% if locations %}
+<!-- Modal แก้ไขชื่อกิจกรรม -->
+<div id="edit-location-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-md p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-gray-800">แก้ไขชื่อกิจกรรม / สถานที่</h3>
+            <button type="button" onclick="closeEditLocationModal()" aria-label="ปิด"
+                class="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <form id="edit-location-form" method="POST" action="">
+            {% csrf_token %}
+            <label for="edit-location-input" class="block text-xs font-semibold text-gray-600 mb-1.5">ชื่อกิจกรรมใหม่</label>
+            <input type="text" id="edit-location-input" name="name" required maxlength="100"
+                class="w-full px-3.5 py-2.5 text-sm bg-gray-50/70 border border-gray-200 rounded-xl text-gray-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition mb-4">
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeEditLocationModal()"
+                    class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition cursor-pointer">
+                    ยกเลิก
+                </button>
+                <button type="submit"
+                    class="px-4 py-2 text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 rounded-xl shadow-sm transition cursor-pointer">
+                    บันทึกชื่อใหม่
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const editLocModal = document.getElementById('edit-location-modal');
+const editLocForm = document.getElementById('edit-location-form');
+const editLocInput = document.getElementById('edit-location-input');
+
+function openEditLocationModal(actionUrl, currentName) {
+    editLocForm.action = actionUrl;
+    editLocInput.value = currentName;
+    editLocModal.classList.remove('hidden');
+    setTimeout(() => { editLocInput.focus(); editLocInput.select(); }, 30);
+}
+function closeEditLocationModal() {
+    editLocModal.classList.add('hidden');
+}
+editLocModal.addEventListener('click', (e) => { if (e.target === editLocModal) closeEditLocationModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !editLocModal.classList.contains('hidden')) closeEditLocationModal(); });
+</script>
+{% endif %}
 {% endblock %}

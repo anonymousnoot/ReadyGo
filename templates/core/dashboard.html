@@ -10,7 +10,7 @@
         <div>
             <h1 class="text-2xl font-bold text-gray-800 tracking-tight">Dashboard สถิติของคุณ</h1>
             <p class="text-sm text-gray-400 mt-0.5">
-                ภาพรวมการเช็คของและสาเหตุการลืม • <span class="text-emerald-600 font-medium">{{ range_label }}</span>
+                ภาพรวมการตรวจสอบสิ่งของและสาเหตุการลืม • <span class="text-emerald-600 font-medium">{{ range_label }}</span>
                 {% if selected_location %} • สถานที่: <span class="text-gray-600 font-medium">{{ selected_location.name }}</span>{% endif %}
             </p>
         </div>
@@ -23,7 +23,7 @@
             <a href="{% url 'home' %}"
                 class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm no-underline transition">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                เริ่มเช็คของ
+                เริ่มตรวจสอบสิ่งของ
             </a>
         </div>
     </div>
@@ -97,10 +97,10 @@
             </div>
         </div>
 
-        <!-- Card 2: เช็คของก่อนออกจากบ้าน -->
+        <!-- Card 2: ตรวจสอบสิ่งของก่อนออกจากบ้าน -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-medium text-gray-400">เช็คของก่อนออกจากบ้าน</span>
+                <span class="text-xs font-medium text-gray-400">ตรวจสอบสิ่งของก่อนออกจากบ้าน</span>
                 <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </span>
@@ -110,7 +110,7 @@
                 <span class="text-sm text-gray-400">ครั้ง</span>
             </div>
             <p class="mt-2 text-xs text-gray-400">
-                เช็คครบทุกรายการ <span class="font-semibold text-emerald-600">{{ completed_sessions_count }}</span> ครั้ง ({{ completion_rate }}%)
+                ตรวจสอบครบทุกรายการ <span class="font-semibold text-emerald-600">{{ completed_sessions_count }}</span> ครั้ง ({{ completion_rate }}%)
             </p>
         </div>
 
@@ -160,10 +160,10 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
                     <h2 class="font-bold text-gray-800">แนวโน้ม 6 เดือนล่าสุด</h2>
-                    <p class="text-xs text-gray-400">เปรียบเทียบจำนวนการเช็คของก่อนออก กับจำนวนครั้งที่ลืมของ</p>
+                    <p class="text-xs text-gray-400">เปรียบเทียบจำนวนการตรวจสอบสิ่งของก่อนออก กับจำนวนครั้งที่ลืมของ</p>
                 </div>
                 <div class="flex items-center gap-3 text-xs text-gray-500">
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>เช็คของ</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>ตรวจสอบสิ่งของ</span>
                     <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>ลืมของ</span>
                 </div>
             </div>
@@ -320,9 +320,9 @@
             {% endif %}
         </div>
 
-        <!-- ของที่มักถูกข้ามตอนเช็คของก่อนออก -->
+        <!-- ของที่มักถูกข้ามตอนตรวจสอบก่อนออก -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-            <h2 class="font-bold text-gray-800 mb-1">มักถูกข้ามตอนเช็คของ</h2>
+            <h2 class="font-bold text-gray-800 mb-1">มักถูกข้ามตอนตรวจสอบ</h2>
             <p class="text-xs text-gray-400 mb-4">สิ่งของที่ไม่ได้ติ๊กในหน้าเช็คลิสต์ก่อนออกจากบ้าน</p>
 
             {% if top_skipped_items %}
@@ -349,14 +349,14 @@
             </p>
             {% else %}
             <div class="bg-emerald-50/60 border border-emerald-100 rounded-xl p-6 text-center">
-                <p class="text-sm font-medium text-emerald-700 mb-1">เช็คครบเก่งมาก!</p>
+                <p class="text-sm font-medium text-emerald-700 mb-1">เตรียมครบทุกรายการ เยี่ยมมาก!</p>
                 <p class="text-xs text-emerald-600/80">ยังไม่มีสิ่งของที่ถูกข้ามในช่วงเวลานี้</p>
             </div>
             {% endif %}
         </div>
     </div>
 
-    <!-- Row 4: Full History Tabs (ประวัติการลืมของ | ประวัติการเช็คของ) -->
+    <!-- Row 4: Full History Tabs (ประวัติการลืมของ | ประวัติการตรวจสอบสิ่งของ) -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <!-- Tabs header -->
         <div class="px-5 pt-4 border-b border-gray-100 flex items-center gap-6">
@@ -367,7 +367,7 @@
             </button>
             <button type="button" data-tab-btn="sessions"
                 class="tab-btn pb-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-gray-700 transition cursor-pointer">
-                ประวัติการเช็คของ
+                ประวัติการตรวจสอบสิ่งของ
                 <span class="ml-1 text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ recent_sessions|length }}</span>
             </button>
         </div>
@@ -482,8 +482,8 @@
             </div>
             {% else %}
             <div class="py-10 text-center">
-                <p class="text-sm text-gray-500 font-medium mb-1">ยังไม่มีประวัติการเช็คของในช่วงเวลานี้</p>
-                <a href="{% url 'home' %}" class="text-xs text-emerald-600 hover:underline">ไปหน้าหลักเพื่อเริ่มเช็คของก่อนออกจากบ้าน</a>
+                <p class="text-sm text-gray-500 font-medium mb-1">ยังไม่มีประวัติการตรวจสอบสิ่งของในช่วงเวลานี้</p>
+                <a href="{% url 'home' %}" class="text-xs text-emerald-600 hover:underline">ไปหน้าหลักเพื่อเริ่มตรวจสอบสิ่งของก่อนออกจากบ้าน</a>
             </div>
             {% endif %}
         </div>
@@ -528,7 +528,7 @@
                 labels: data.labels,
                 datasets: [
                     {
-                        label: 'เช็คของก่อนออก (ครั้ง)',
+                        label: 'ตรวจสอบสิ่งของก่อนออก (ครั้ง)',
                         data: data.sessions,
                         backgroundColor: 'rgba(16, 185, 129, 0.85)',
                         hoverBackgroundColor: 'rgba(5, 150, 105, 1)',

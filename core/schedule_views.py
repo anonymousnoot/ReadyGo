@@ -1,11 +1,10 @@
-"""ตารางกิจกรรมล่วงหน้า (Schedule) + ปุ่มเพิ่มลง Google Calendar / ไฟล์ .ics"""
+"""ตารางกิจกรรมล่วงหน้า (Schedule) + ปุ่มเพิ่มลง Google Calendar"""
 import calendar
 from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -23,7 +22,7 @@ MAX_CHIPS_PER_DAY = 2
 
 
 # ---------------------------------------------------------------------------
-# Helpers: Google Calendar URL + iCalendar (.ics)
+# Helpers: Google Calendar URL
 # ---------------------------------------------------------------------------
 def _utc_stamp(dt: datetime) -> str:
     return dt.astimezone(dt_timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -42,7 +41,7 @@ def _event_description(activity: ScheduledActivity, request) -> str:
         reverse("checklist_session", args=[activity.location_id]) + f"?activity={activity.id}"
     )
     lines.append("")
-    lines.append(f"เช็คของก่อนออกจากบ้านใน ReadyGo: {checklist_url}")
+    lines.append(f"ตรวจสอบสิ่งของก่อนออกจากบ้านใน ReadyGo: {checklist_url}")
     return "\n".join(lines)
 
 
@@ -56,59 +55,6 @@ def google_calendar_url(activity: ScheduledActivity, request) -> str:
         "location": activity.location.name,
     }
     return "https://calendar.google.com/calendar/render?" + urlencode(params)
-
-
-def _ics_escape(text: str) -> str:
-    return (
-        text.replace("\\", "\\\\")
-        .replace(";", "\\;")
-        .replace(",", "\\,")
-        .replace("\r\n", "\\n")
-        .replace("\n", "\\n")
-    )
-
-
-def _ics_fold(line: str) -> str:
-    """พับบรรทัดให้ไม่เกิน 75 octets ตาม RFC 5545 (ปลอดภัยกับภาษาไทย/UTF-8)"""
-    parts, current, size = [], "", 0
-    for char in line:
-        char_size = len(char.encode("utf-8"))
-        limit = 75 if not parts else 74  # บรรทัดต่อมาเริ่มด้วยช่องว่าง 1 ตัว
-        if size + char_size > limit:
-            parts.append(current)
-            current, size = char, char_size
-        else:
-            current += char
-            size += char_size
-    parts.append(current)
-    return "\r\n ".join(parts)
-
-
-def build_ics(activity: ScheduledActivity, request) -> str:
-    host = request.get_host().split(":")[0] or "readygo.local"
-    lines = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//ReadyGo//Schedule//TH",
-        "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH",
-        "BEGIN:VEVENT",
-        f"UID:readygo-activity-{activity.id}@{host}",
-        f"DTSTAMP:{_utc_stamp(timezone.now())}",
-        f"DTSTART:{_utc_stamp(activity.start_at)}",
-        f"DTEND:{_utc_stamp(activity.effective_end_at)}",
-        f"SUMMARY:{_ics_escape('ReadyGo: ' + activity.display_title)}",
-        f"LOCATION:{_ics_escape(activity.location.name)}",
-        f"DESCRIPTION:{_ics_escape(_event_description(activity, request))}",
-        "BEGIN:VALARM",
-        "ACTION:DISPLAY",
-        "TRIGGER:-PT30M",
-        f"DESCRIPTION:{_ics_escape('อย่าลืมเช็คของก่อนออกจากบ้าน!')}",
-        "END:VALARM",
-        "END:VEVENT",
-        "END:VCALENDAR",
-    ]
-    return "\r\n".join(_ics_fold(line) for line in lines) + "\r\n"
 
 
 def _decorate(activities, request):
@@ -291,13 +237,3 @@ def schedule_delete(request, pk):
     activity.delete()
     messages.success(request, f"ลบกิจกรรม “{title}” แล้ว")
     return redirect(f"{reverse('schedule')}?month={month}")
-
-
-@login_required
-def schedule_ics(request, pk):
-    activity = get_object_or_404(
-        ScheduledActivity.objects.select_related("location"), pk=pk, user=request.user
-    )
-    response = HttpResponse(build_ics(activity, request), content_type="text/calendar; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="readygo-activity-{activity.id}.ics"'
-    return response

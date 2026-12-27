@@ -4,9 +4,10 @@ from datetime import date, datetime, time
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, Prefetch, Sum
 from django.db.models.functions import TruncMonth
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -47,25 +48,45 @@ def checklist_index(request):
         action = request.POST.get("action")
 
         if action == "add_location":
-            location_name = request.POST.get("location_name")
+            location_name = (request.POST.get("location_name") or "").strip()
             if location_name:
-                Location.objects.get_or_create(name=location_name)
+                location, created = Location.objects.get_or_create(name=location_name)
+                if created:
+                    messages.success(request, f"เพิ่มกิจกรรม “{location.name}” เรียบร้อยแล้ว")
+                else:
+                    messages.info(request, f"มีกิจกรรม “{location.name}” อยู่ในระบบแล้ว")
+                return redirect(f"{reverse('checklist_index')}?open={location.id}")
 
         elif action == "add_item":
-            name = request.POST.get("name")
+            name = (request.POST.get("name") or "").strip()
             location_id = request.POST.get("location_id")
             if name and location_id:
-                location = Location.objects.get(id=location_id)
-                ChecklistItem.objects.create(name=name, location=location)
+                location = get_object_or_404(Location, id=location_id)
+                if ChecklistItem.objects.filter(location=location, name__iexact=name).exists():
+                    messages.warning(request, f"มี “{name}” ในกิจกรรม “{location.name}” อยู่แล้ว")
+                else:
+                    ChecklistItem.objects.create(name=name, location=location)
+                    messages.success(request, f"เพิ่ม “{name}” ใน “{location.name}” เรียบร้อยแล้ว")
+                return redirect(f"{reverse('checklist_index')}?open={location.id}")
 
         return redirect("checklist_index")
 
-    locations = Location.objects.all().order_by("name")
-    items = ChecklistItem.objects.all().order_by("-created_at")
+    locations = list(
+        Location.objects.prefetch_related(
+            Prefetch("checklistitem_set", queryset=ChecklistItem.objects.order_by("name"))
+        ).order_by("name")
+    )
+    unassigned_items = list(ChecklistItem.objects.filter(location__isnull=True).order_by("name"))
+    total_items_count = sum(len(loc.checklistitem_set.all()) for loc in locations) + len(unassigned_items)
+
+    open_param = request.GET.get("open", "")
+    open_location_id = int(open_param) if open_param.isdigit() else None
 
     context = {
         "locations": locations,
-        "items": items,
+        "unassigned_items": unassigned_items,
+        "total_items_count": total_items_count,
+        "open_location_id": open_location_id,
     }
     return render(request, "core/index.html", context)
 
@@ -75,7 +96,7 @@ def edit_item(request, pk):
     item = get_object_or_404(ChecklistItem, pk=pk)
 
     if request.method == "POST":
-        name = request.POST.get("name")
+        name = (request.POST.get("name") or "").strip()
         location_id = request.POST.get("location_id")
 
         if name and location_id:
@@ -83,7 +104,8 @@ def edit_item(request, pk):
             item.name = name
             item.location = location
             item.save()
-            return redirect("checklist_index")
+            messages.success(request, f"แก้ไข “{item.name}” เรียบร้อยแล้ว")
+            return redirect(f"{reverse('checklist_index')}?open={location.id}")
 
     locations = Location.objects.all().order_by("name")
     context = {
@@ -94,11 +116,43 @@ def edit_item(request, pk):
 
 
 @login_required
+@require_POST
 def delete_item(request, pk):
     item = get_object_or_404(ChecklistItem, pk=pk)
-    if request.method == "POST":
-        item.delete()
-        return redirect("checklist_index")
+    location_id = item.location_id
+    name = item.name
+    item.delete()
+    messages.success(request, f"ลบ “{name}” เรียบร้อยแล้ว")
+    if location_id:
+        return redirect(f"{reverse('checklist_index')}?open={location_id}")
+    return redirect("checklist_index")
+
+
+@login_required
+@require_POST
+def edit_location(request, pk):
+    location = get_object_or_404(Location, pk=pk)
+    new_name = (request.POST.get("name") or "").strip()
+
+    if not new_name:
+        messages.warning(request, "กรุณาระบุชื่อกิจกรรม")
+    elif Location.objects.filter(name__iexact=new_name).exclude(pk=location.pk).exists():
+        messages.warning(request, f"มีกิจกรรม “{new_name}” อยู่ในระบบแล้ว")
+    else:
+        location.name = new_name
+        location.save()
+        messages.success(request, f"เปลี่ยนชื่อกิจกรรมเป็น “{new_name}” เรียบร้อยแล้ว")
+
+    return redirect(f"{reverse('checklist_index')}?open={location.id}")
+
+
+@login_required
+@require_POST
+def delete_location(request, pk):
+    location = get_object_or_404(Location, pk=pk)
+    name = location.name
+    location.delete()
+    messages.success(request, f"ลบกิจกรรม “{name}” และสิ่งของในกลุ่มเรียบร้อยแล้ว")
     return redirect("checklist_index")
 
 
@@ -160,13 +214,13 @@ def checklist_session(request, location_id):
         if session.is_completed:
             messages.success(
                 request,
-                f"พร้อมออกจากบ้านแล้ว! เช็คของสำหรับ “{location.name}” ครบทั้ง {session.total_items} รายการ 🎉",
+                f"พร้อมออกจากบ้านแล้ว! ตรวจสอบสิ่งของสำหรับ “{location.name}” ครบทั้ง {session.total_items} รายการ 🎉",
             )
         else:
             missing = session.total_items - session.checked_items
             messages.warning(
                 request,
-                f"บันทึกแล้ว — “{location.name}” เช็คไป {session.checked_items}/{session.total_items} รายการ "
+                f"บันทึกแล้ว — “{location.name}” ตรวจสอบไป {session.checked_items}/{session.total_items} รายการ "
                 f"(ยังขาดอีก {missing} รายการ) เดินทางปลอดภัยนะ!",
             )
         return redirect("home")
